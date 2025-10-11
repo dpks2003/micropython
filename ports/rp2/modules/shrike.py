@@ -32,7 +32,7 @@ def flash(filename: str, word_size=46408):
     reset()
     print("[shrike_fpga] Starting FPGA flash...")
     print(f"[shrike_fpga] flashing: {filename}")
-    utime.sleep(0.01)
+    utime.sleep(0.5)
 
     # Reset and power-up FPGA
     SS.value(0)
