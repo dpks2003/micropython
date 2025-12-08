@@ -1,0 +1,23 @@
+{
+    "deploy": [
+        "../deploy.md"
+    ],
+    "docs": "",
+    "features": [
+        "Dual-core",
+        "External Flash",
+        "USB-C",
+        "FPGA"
+    ],
+    "images": [
+        "rp2-pico2.jpg"
+    ],
+    "mcu": "rp2350",
+    "product": "SHRIKE",
+    "thumbnail": "",
+    "url": "https://github.com/vicharak-in/shrike-lite",
+    "variants": {
+        "RISCV": "RISC-V CPU mode"
+    },
+    "vendor": "Vicharak"
+}
