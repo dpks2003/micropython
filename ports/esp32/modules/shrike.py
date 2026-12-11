@@ -9,16 +9,29 @@ import urandom
 EN  = machine.Pin(9, machine.Pin.OUT)   # Enable FPGA
 PWR = machine.Pin(8, machine.Pin.OUT)   # Power to FPGA
 
-# SPI configuration
-SPI = machine.SPI(2,
-                  baudrate=1600000,
-                  polarity=0,
-                  phase=0,
-                  bits=8,
-                  firstbit=machine.SPI.MSB,
-                  sck=machine.Pin(12),
-                  mosi=machine.Pin(11),
-                  miso=machine.Pin(13))
+# SPI configuration. The four bus pins are shared with the FPGA design (they are its GPIO3-6 once it runs), so
+# the SPI object is created again for every flash(); an object kept from an earlier load is unusable after
+# the pins were used as plain GPIO and a running design may leave them driven.
+SPI = None
+
+def _spi():
+    global SPI
+    try:
+        SPI.deinit()
+    except Exception:
+        pass
+    SPI = machine.SPI(2,
+                      baudrate=1600000,
+                      polarity=0,
+                      phase=0,
+                      bits=8,
+                      firstbit=machine.SPI.MSB,
+                      sck=machine.Pin(12),
+                      mosi=machine.Pin(11),
+                      miso=machine.Pin(13))
+    return SPI
+
+_spi()  # also available as shrike.SPI right after import, as before
 
 def flash(filename: str, word_size=46408):
     """
@@ -31,13 +44,15 @@ def flash(filename: str, word_size=46408):
 
     programmed = False  
 
-    SS  = machine.Pin(10, machine.Pin.OUT)    # Slave Select
-    reset()
+    spi = _spi()
+    # Slave Select: driven low before the FPGA is powered down and held low through the power cycle. The previous
+    # design may drive the shared bus pins; an extra EN/PWR pulse before this sequence (the old reset() call here)
+    # made loads fail every other time.
+    SS  = machine.Pin(10, machine.Pin.OUT, value=0)
     print("[Shrike] Starting to program FPGA ...")
     print(f"[Shrike] Flashing: {filename}")
-    utime.sleep(0.5)
 
-    # Reset and power-up FPGA
+    # Reset and power-up FPGA (single power cycle)
     SS.value(0)
     EN.value(0)
     PWR.value(0)
@@ -58,7 +73,7 @@ def flash(filename: str, word_size=46408):
                 word = f.read(word_size)
                 if not word:
                     break
-                SPI.write(word)
+                spi.write(word)
         
         programmed = True
 
